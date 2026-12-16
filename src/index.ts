@@ -392,6 +392,7 @@ function applyPatchConfig(config: TidyConfig, pi: ExtensionAPI): void {
       notices: config.enabled && config.foldNotices,
       messages: config.enabled ? config.foldMessages : [],
       prompts: config.enabled ? promptPatterns(config.foldPrompts) : [],
+      warnings: config.enabled ? promptPatterns(config.foldWarnings) : [],
     });
     installFoldExtras();
   } catch (error) {

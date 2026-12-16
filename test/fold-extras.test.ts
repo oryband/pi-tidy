@@ -54,11 +54,11 @@ const card = { role: "custom", customType: "background-task-notification", times
 const other = { role: "custom", customType: "my-card", timestamp: 1300, content: "keep me", display: true };
 const goal = { role: "user", timestamp: 2000, content: "Continue the active /goal until it is complete" };
 
-function setup(options: Partial<{ notices: boolean; messages: string[]; prompts: string[] }> = {}, collapse: "afterRun" | "off" = "afterRun") {
+function setup(options: Partial<{ notices: boolean; messages: string[]; prompts: string[]; warnings: string[] }> = {}, collapse: "afterRun" | "off" = "afterRun") {
   tidyEnabled.set(true);
   turnStore.set(new TurnStore());
   turnOptions.set({ ...turnOptions.get(), collapseTurns: collapse, frameFinalReply: false, icons: false });
-  foldExtrasOptions.set({ notices: options.notices ?? false, messages: options.messages ?? [], prompts: promptPatterns(options.prompts ?? []) });
+  foldExtrasOptions.set({ notices: options.notices ?? false, messages: options.messages ?? [], prompts: promptPatterns(options.prompts ?? []), warnings: promptPatterns(options.warnings ?? []) });
   const mode = Object.create(proto);
   mode.chatContainer = new Container();
   return mode;
@@ -126,6 +126,22 @@ test("an extension's prompt folds into the run it starts; your own message does 
   assert.equal(mode.chatContainer.children.filter((child: any) => child.render(W).length === 0).length, 2);
   assert.ok(hasProcess(turn), "a run holding a folded prompt gets the line that counts it");
   assert.match(visibleText(summaryLine(turn, getTheme()!, 200, false, 2300)), /1 prompt\b/);
+});
+
+test("a warning that foldWarnings matches folds like a notice; other warnings and errors stay", () => {
+  const mode = setup({ notices: true, warnings: ["^DCG blocked"] });
+  let afterWarning = "";
+  const turn = run(mode, () => {
+    mode.showExtensionNotify("DCG blocked · /dcg blocked to review", "warning");
+    mode.showExtensionNotify("disk almost full", "warning");
+    afterWarning = rows(mode);
+    mode.showExtensionNotify("DCG blocked · crashed", "error");
+  });
+  const text = rows(mode);
+  assert.doesNotMatch(text, /blocked to review/, "the matched warning folds");
+  assert.match(afterWarning, /disk almost full/, "a warning no pattern matches keeps its row");
+  assert.match(text, /crashed/, "an error keeps its row even when it matches");
+  assert.equal(extraCounts(turn).notices, 1);
 });
 
 test("an info notice folds into the run it arrived in, or the run that just ended; warnings stay", () => {
