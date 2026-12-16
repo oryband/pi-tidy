@@ -108,6 +108,8 @@ export interface TidyConfig {
   foldMessages: string[];
   /** Patterns (JavaScript regex source): a user message that matches one folds into its run. */
   foldPrompts: string[];
+  /** Patterns (JavaScript regex source): an extension warning whose text matches one folds like an info notice. */
+  foldWarnings: string[];
   /** Take tidy's frames and rails out of what pi's fullscreen selection copies. */
   cleanCopy: boolean;
   /**
@@ -215,6 +217,7 @@ const DEFAULTS: TidyConfig = {
   foldNotices: false,
   foldMessages: [],
   foldPrompts: [],
+  foldWarnings: [],
   cleanCopy: true,
   splitDiff: true,
   splitDiffMinWidth: 72,
@@ -286,6 +289,7 @@ function cloneDefaults(): TidyConfig {
     alwaysShowTools: [...DEFAULTS.alwaysShowTools],
     foldMessages: [...DEFAULTS.foldMessages],
     foldPrompts: [...DEFAULTS.foldPrompts],
+    foldWarnings: [...DEFAULTS.foldWarnings],
     messageBorderColors: { ...DEFAULTS.messageBorderColors },
     toolColors: { ...DEFAULTS.toolColors },
   };
@@ -350,6 +354,7 @@ export function parseConfig(toolbox: any): TidyConfig {
     foldNotices: typeof toolbox?.foldNotices === "boolean" ? toolbox.foldNotices : DEFAULTS.foldNotices,
     foldMessages: strings(toolbox?.foldMessages, DEFAULTS.foldMessages),
     foldPrompts: strings(toolbox?.foldPrompts, DEFAULTS.foldPrompts),
+    foldWarnings: strings(toolbox?.foldWarnings, DEFAULTS.foldWarnings),
     cleanCopy: typeof toolbox?.cleanCopy === "boolean" ? toolbox.cleanCopy : DEFAULTS.cleanCopy,
     splitDiff: typeof toolbox?.splitDiff === "boolean" ? toolbox.splitDiff : DEFAULTS.splitDiff,
     splitDiffMinWidth:

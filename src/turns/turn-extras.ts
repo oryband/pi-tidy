@@ -12,7 +12,8 @@
  * the model reads every message as before. All three are off by default.
  *
  * The hook is pi's own: `addMessageToChat` for messages and `showExtensionNotify`
- * for notices, so pi's own status rows and every warning or error keep their rows.
+ * for notices, so pi's own status rows and every error keep their rows. A warning keeps its row
+ * unless `foldWarnings` matches its text.
  */
 
 import { InteractiveMode } from "@earendil-works/pi-coding-agent";
@@ -30,10 +31,12 @@ export interface FoldExtrasOptions {
   messages: string[];
   /** Patterns: a user message whose text matches one folds into its run. */
   prompts: RegExp[];
+  /** Patterns: an extension warning whose text matches one folds as a notice. */
+  warnings: RegExp[];
 }
 
 /** Set from `foldNotices`, `foldMessages` and `foldPrompts` in index.ts. */
-export const foldExtrasOptions = liveSlot<FoldExtrasOptions>("fold-extras-options", { notices: false, messages: [], prompts: [] });
+export const foldExtrasOptions = liveSlot<FoldExtrasOptions>("fold-extras-options", { notices: false, messages: [], prompts: [], warnings: [] });
 
 /** Patterns from settings; one that does not compile is left out rather than failing the load. */
 export function promptPatterns(sources: readonly unknown[]): RegExp[] {
@@ -218,7 +221,8 @@ export function installFoldExtras(): void {
       const options = foldExtrasOptions.get();
       const store = turnStore.get();
       const turn = store.current ?? (store.last !== actedAfter ? store.last : undefined);
-      if (!options.notices || type === "error" || type === "warning" || !turn || !Array.isArray(chat?.children)) {
+      const warning = type === "warning" && !options.warnings.some((pattern) => pattern.test(message));
+      if (!options.notices || type === "error" || warning || !turn || !Array.isArray(chat?.children)) {
         return notify.call(this, message, type);
       }
       // pi rewrites its last status row in place when the chat ends with it. Forgetting that row

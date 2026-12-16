@@ -718,7 +718,7 @@ test("rhythm: foldedReplyGap puts one blank row between a folded summary and its
 
 test("rhythm: a run whose prompt is a folded extension prompt stands two rows clear, like one nothing of yours started", () => {
   const { chat } = fixture();
-  foldExtrasOptions.set({ notices: false, messages: [], prompts: promptPatterns(["^Fix this"]) });
+  foldExtrasOptions.set({ notices: false, messages: [], prompts: promptPatterns(["^Fix this"]), warnings: [] });
   try {
     // The prompt's own row is gone while folded (turn-extras.ts hides it with its blank).
     chat.removeChild(chat.children[0]!);
@@ -727,7 +727,7 @@ test("rhythm: a run whose prompt is a folded extension prompt stands two rows cl
     assert.equal(summary, 2, rows.join("\n"));
     assert.deepEqual(rows.slice(0, 2), ["", ""]);
   } finally {
-    foldExtrasOptions.set({ notices: false, messages: [], prompts: [] });
+    foldExtrasOptions.set({ notices: false, messages: [], prompts: [], warnings: [] });
   }
 });
 

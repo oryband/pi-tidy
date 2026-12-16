@@ -28,6 +28,10 @@ notices again at once. Leave the three settings out to keep today's screen.
   sent a message while the run was going, and in a session saved before this version. Opened, the steps and calls after
   the reply draw below it, off the run's line.
 
+**A warning you name can fold too.** `foldWarnings` takes patterns, like `foldPrompts`: an extension warning whose text
+matches one folds and counts as a notice, for example `["^DCG blocked"]` for a guard that reports every command it
+refused while the model already reads the refusal. It needs `foldNotices`. Errors always keep their rows.
+
 ## [0.14.2] - 2026-12-15
 
 ### Added
