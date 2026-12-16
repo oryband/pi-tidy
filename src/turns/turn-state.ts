@@ -154,6 +154,8 @@ export class TurnStore {
   /** The run that settled last: a notice that arrives once it is over still belongs to it. */
   last?: Turn;
   private toolStarts = new Map<string, number>();
+  /** Calls whose result ended the run (`terminate: true`): a message after them is a follow-up, not a steer. */
+  private terminated = new Set<string>();
   private toolIntervals: [number, number][] = [];
   pendingLlmAt?: number;
   private pendingRequestAt?: number;
@@ -170,6 +172,7 @@ export class TurnStore {
     this.pendingStepKey = undefined;
     this.settlementOutcome = undefined;
     this.toolStarts.clear();
+    this.terminated.clear();
     this.toolIntervals = [];
   }
   /**
@@ -188,8 +191,12 @@ export class TurnStore {
     let closed: SavedTurn | undefined;
     if (message.role === "user" && this.current.firstAssistant !== undefined) {
       // End the segment where the message was typed, not where it was delivered:
-      // the two then meet, and neither one claims the other's time.
-      const saved = this.settle(false, message.timestamp ?? Date.now(), true);
+      // the two then meet, and neither one claims the other's time. When every call of the last
+      // step ended the run, the run had stopped: the message is a follow-up, not a steer.
+      const last = this.current.lastAssistant ? this.current.messages.get(this.current.lastAssistant) : undefined;
+      const calls = last?.content?.filter((block: any) => block.type === "toolCall") ?? [];
+      const stopped = calls.length > 0 && calls.every((block: any) => this.terminated.has(block.id));
+      const saved = this.settle(false, message.timestamp ?? Date.now(), !stopped);
       if (saved) { this.begin(saved.endedAt); closed = saved; }
     }
     const turn = this.current;
@@ -290,7 +297,8 @@ export class TurnStore {
   toolStart(id: string, parent: string | undefined, now = Date.now()): void {
     if (this.current && !parent) this.toolStarts.set(id, now);
   }
-  toolEnd(id: string, parent: string | undefined, now = Date.now()): void {
+  toolEnd(id: string, parent: string | undefined, now = Date.now(), terminate = false): void {
+    if (terminate && !parent) this.terminated.add(id);
     const start = this.toolStarts.get(id);
     if (this.current && !parent && start !== undefined) {
       this.toolIntervals.push([start, now]);

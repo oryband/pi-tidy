@@ -201,6 +201,16 @@ test("words beside calls that ended the run are its reply, whatever the tool", (
   }
 });
 
+test("words beside calls that ended the run stay its reply when a queued message of yours follows", () => {
+  const store = new TurnStore();
+  store.begin(0); store.note(user(0)); store.note(beside(100, "goal_wait"));
+  const turn = store.current!;
+  store.toolEnd("c100", undefined, 150, true);
+  const saved = store.note(user(300), true);
+  assert.equal(turn.final, messageKey(beside(100, "goal_wait")), "the follow-up came after the run stopped");
+  assert.equal(saved?.endedOnCalls, true);
+});
+
 test("words beside calls are a step when your message closes the run, or when it is stopped", () => {
   const store = new TurnStore();
   store.begin(0); store.note(user(0)); store.note(beside(100, "read"));

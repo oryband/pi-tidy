@@ -42,7 +42,7 @@ export function connectTurns(pi: ExtensionAPI): void {
     turnStore.get().toolStart(event.toolCallId, event.parentToolCallId);
   });
   pi.on("tool_execution_end", (event) => {
-    turnStore.get().toolEnd(event.toolCallId, event.parentToolCallId);
+    turnStore.get().toolEnd(event.toolCallId, event.parentToolCallId, Date.now(), (event.result as { terminate?: boolean } | undefined)?.terminate === true);
   });
   pi.on("agent_before_settle", (event) => { turnStore.get().settlementOutcome = event.outcome; });
   pi.on("agent_settled", (event) => {
